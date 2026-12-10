@@ -1,6 +1,6 @@
 namespace SpaceBattle;
 
-public sealed class CommandQueueReceiver : ICommandReceiver
+public sealed class CommandQueueReceiver : ICommandQueue
 {
     private readonly HashSet<ICommand> _commands = new();
 

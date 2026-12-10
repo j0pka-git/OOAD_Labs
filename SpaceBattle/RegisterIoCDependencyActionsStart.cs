@@ -4,7 +4,7 @@ public sealed class RegisterIoCDependencyActionsStart : ICommand
 {
     public void Execute()
     {
-        var receiver = new CommandQueueReceiver();
+        ICommandQueue receiver = new CommandQueueReceiver();
         var index = new Dictionary<(object obj, string op), ICommand>();
 
         Ioc.Register("Receiver.Queue", _ => receiver);
