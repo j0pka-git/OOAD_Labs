@@ -2,7 +2,7 @@ using Moq;
 
 namespace SpaceBattle.Tests;
 
-public class RegisterIoCDependencyRotateCommandTests
+public class RegisterIoCDependencyRotateCommandTests : IoCTestBase
 {
     [Fact]
     public void Execute_AfterRegistration_ResolveCommandsRotate_ReturnsRotateCommand()
