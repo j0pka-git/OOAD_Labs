@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  build-test-coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Build
+        run: dotnet build SpaceBattle.slnx -c Release
+
+      - name: Test with coverage
+        run: dotnet test SpaceBattle.slnx --no-build -c Release --collect:"XPlat Code Coverage" --results-directory ./coverage
+
+      - name: Coverage gate (line coverage >= 90%)
+        run: |
+          python3 - <<'EOF'
+          import glob
+          import sys
+          import xml.etree.ElementTree as ET
+
+          files = glob.glob("coverage/**/coverage.cobertura.xml", recursive=True)
+          if not files:
+              print("No cobertura reports found")
+              sys.exit(1)
+          rate = float(ET.parse(files[0]).getroot().get("line-rate"))
+          print(f"Line coverage: {rate * 100:.2f}%")
+          if rate < 0.90:
+              print("Coverage gate failed: line coverage is below 90%")
+              sys.exit(1)
+          EOF
+
+      - name: Generate coverage report
+        if: always()
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool
+          reportgenerator -reports:"coverage/**/coverage.cobertura.xml" -targetdir:"coveragereport" -reporttypes:"MarkdownSummaryGithub"
+
+      - name: Comment coverage on PR
+        if: always()
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: coverage
+          path: coveragereport/SummaryGithub.md
