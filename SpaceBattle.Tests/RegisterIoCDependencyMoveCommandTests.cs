@@ -2,7 +2,7 @@ using Moq;
 
 namespace SpaceBattle.Tests;
 
-public class RegisterIoCDependencyMoveCommandTests
+public class RegisterIoCDependencyMoveCommandTests : IoCTestBase
 {
     [Fact]
     public void Execute_AfterRegistration_ResolveCommandsMove_ReturnsMoveCommand()
@@ -22,5 +22,16 @@ public class RegisterIoCDependencyMoveCommandTests
 
         Assert.IsType<MoveCommand>(command);
         Assert.Same(mockObj, receivedObj);
+    }
+
+    [Fact]
+    public void RegistrationInsideScope_IsNotVisibleAfterScopeEnds()
+    {
+        Ioc.BeginScope();
+        Ioc.Register("Scoped.Dependency", _ => new object());
+        Assert.NotNull(Ioc.Resolve<object>("Scoped.Dependency"));
+        Ioc.EndScope();
+
+        Assert.Throws<InvalidOperationException>(() => Ioc.Resolve<object>("Scoped.Dependency"));
     }
 }
