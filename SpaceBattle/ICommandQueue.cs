@@ -7,4 +7,6 @@ public interface ICommandQueue : ICommandReceiver
     bool Contains(ICommand command);
 
     int Count { get; }
+
+    IReadOnlyCollection<ICommand> Commands { get; }
 }
