@@ -2,6 +2,7 @@
 
 Байбулов Ильяс — лабораторные по курсу «Объектно-ориентированный анализ и проектирование».
 ЛР2: «Реализация движения объектов на игровом поле».
+ЛР3: «Выстрел».
 
 ## Структура решения
 
@@ -42,6 +43,27 @@
     Начало/конец длительной операции — по трактовке длительности Дейкстры.
 - Адаптеры игровых объектов разрешаются через `Ioc.Resolve("Adapters.*", obj)`
   (например, `Adapters.IMovingObject`); конструирование адаптеров — отдельная ЛР.
+
+## ЛР3 — Выстрел
+
+- `IGameObjectRepository` / `GameObjectRepository` — репозиторий игровых объектов
+  (`Dictionary<string, object>`): `Add`/`Get`/`Remove`, снимок `Objects`.
+- `PhotonTorpedo : IMovingObject` — фотонная торпеда: создаётся в позиции корабля
+  с курсом корабля; `Velocity = round(speed·cos(direction), speed·sin(direction))`,
+  движение — обычный `MoveCommand`.
+- `FireCommand` — выстрел: берёт позицию и курс корабля через адаптеры
+  `IMovingObject`/`IRotatingObject`, создаёт `PhotonTorpedo` и кладёт в репозиторий.
+- IoC: `RegisterIoCDependencyFireCommand` регистрирует `GameObjectRepository`
+  (один экземпляр на скоуп) и `Commands.Fire` (скорость 5, id торпеды — `Guid`).
+- `Game` — состояние игры: репозиторий + очередь команд; `Tick()` выполняет
+  все команды очереди (`CommandQueueReceiver`).
+- `AuthorizedFireCommand` — декоратор над `ICommand`: перед выстрелом проверяет
+  `IAuthorization.CanFire(playerId, shipId)`; при отказе — `UnauthorizedAccessException`,
+  внутренняя команда не выполняется.
+- End-to-end (`FireIntegrationTests`): регистрация зависимостей → mock-адаптеры корабля
+  (позиция (0,0), курс 0) и авторизация `CanFire → true` → `Commands.Fire` →
+  авторизованный выстрел → в репозитории одна торпеда → `MoveCommand` в очереди →
+  `Game.Tick()` → позиция торпеды равна стартовой плюс `Velocity`.
 
 ## CI
 
